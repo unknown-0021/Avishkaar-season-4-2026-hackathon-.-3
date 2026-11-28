@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Smart Traffic Light Management</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eaf0f5;--panel:#fff;--line:#c7d2de;--tx:#13202e;--mut:#51627a;--g:#168a52;--y:#c98900;--r:#cf3329;--road:#66717e;--mark:#e9eef3;--grass:#cfe0cf;--btn:#13202e;--btnt:#fff;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17212c;--panel:#222f3d;--line:#34465a;--tx:#e8eef5;--mut:#9fb1c4;--g:#3ddc84;--y:#ffc233;--r:#ff5a4f;--road:#3a4654;--mark:#b8c4d0;--grass:#1f3a2c;--btn:#e8eef5;--btnt:#13202e;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17212c;--panel:#222f3d;--line:#34465a;--tx:#e8eef5;--mut:#9fb1c4;--g:#3ddc84;--y:#ffc233;--r:#ff5a4f;--road:#3a4654;--mark:#b8c4d0;--grass:#1f3a2c;--btn:#e8eef5;--btnt:#13202e;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 16px/1.5 "Barlow Semi Condensed",system-ui,sans-serif}
+.w{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:end;margin-bottom:16px}
+h1{font-size:clamp(26px,5vw,40px);line-height:1.1;margin:0;font-weight:700}
+header p{margin:4px 0 0;color:var(--mut);max-width:60ch}
+.live{display:flex;gap:8px;align-items:center;color:var(--mut);font-weight:600}
+.live i{width:10px;height:10px;border-radius:50%;background:var(--r);animation:p 1.4s infinite}
+@keyframes p{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){.live i{animation:none}}
+main{display:grid;grid-template-columns:minmax(0,560px) minmax(0,1fr);gap:20px}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+canvas{width:100%;height:auto;display:block;border-radius:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.stats div{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+.stats b{display:block;font-size:26px;line-height:1.1}.stats span,small,label{color:var(--mut);font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:600;border:1px solid var(--line);background:transparent;color:var(--tx);padding:6px 12px;border-radius:6px;cursor:pointer}
+button.on{background:var(--btn);color:var(--btnt);border-color:var(--btn)}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+#routes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:520px){#routes{grid-template-columns:1fr}}
+.rc{border:1px solid var(--line);border-radius:8px;padding:10px}
+.rh{display:flex;justify-content:space-between;align-items:center}
+.chip{font-size:13px;font-weight:700;padding:1px 10px;border-radius:99px;color:#fff;background:var(--r)}
+.big{font-size:30px;font-weight:700;line-height:1.2}.big small{font-weight:400}
+.bar{height:6px;background:var(--line);border-radius:3px;margin:4px 0 8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--g)}
+.rc input{width:100%;accent-color:var(--g)}
+h2{font-size:22px;margin:0 0 8px}
+#log{list-style:none;margin:0;padding:0;font-size:15px}#log li{padding:4px 0;border-top:1px solid var(--line)}#log li:first-child{border:0}#log em{font-style:normal;color:var(--mut);margin-right:8px}
+.how{margin-top:20px}.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;counter-reset:s;padding:0;list-style:none;margin:0}
+@media(max-width:800px){.steps{grid-template-columns:1fr 1fr}}@media(max-width:480px){.steps{grid-template-columns:1fr}}
+.steps li{counter-increment:s;border:1px solid var(--line);border-radius:8px;padding:10px;background:var(--panel)}
+.steps li:before{content:"Step " counter(s);display:block;color:var(--mut);font-size:14px}.steps b{font-size:18px}
+.formula{margin-top:12px;padding:10px 14px;border-left:4px solid var(--g);background:var(--panel)}
+#intro{position:fixed;inset:0;z-index:10;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:28px;text-align:center;padding:24px}#intro[hidden]{display:none}#intro h1{font-size:clamp(34px,9vw,88px);max-width:14ch}.em{width:100%;margin-top:8px;color:var(--r);border-color:var(--r)}
+</style></head><body><div id="intro"><h1>Smart Traffic Light Management</h1><button id="enter" class="on">Open control room</button></div><div class="w">
+<header><div><h1>Smart traffic light management</h1><p>CCTV cameras count the vehicles waiting on each route. The controller gives busy routes more green time, shortens quiet ones, and reports every decision to the control room. Ambulances and fire engines are spotted by the camera and get a cleared route.</p></div><div class="live"><i></i>Control room feed · <span id="clock">00:00</span></div></header>
+<main>
+<section><div class="box"><canvas id="c" width="560" height="560" aria-label="Live intersection simulation"></canvas></div>
+<div class="stats"><div><b id="sW">0</b><span>Vehicles waiting</span></div><div><b id="sP">0</b><span>Vehicles passed</span></div><div><b id="sA">0.0s</b><span>Average wait</span></div><div><b id="sG">0s</b><span>Current green</span></div></div></section>
+<section>
+<div class="box"><div class="tools"><button id="mA" class="on">Smart mode</button><button id="mF">Fixed 20 s timer</button><span style="flex:1"></span><button data-sp="1" class="on">1×</button><button data-sp="3">3×</button><button data-sp="6">6×</button><button id="rs">Reset</button></div>
+<div id="routes"></div></div>
+<div class="box" style="margin-top:14px"><h2>Control room log</h2><ul id="log"></ul></div>
+</section></main>
+<section class="how box"><h2>How it works</h2>
+<ol class="steps"><li><b>Camera sees</b><br><small>Each route has a CCTV camera. Detection boxes mark every vehicle before the stop line.</small></li>
+<li><b>Count</b><br><small>The detector counts the vehicles in the queue. Real systems use a model such as YOLO on the video stream.</small></li>
+<li><b>Decide</b><br><small>The controller sets the green time from the count. Empty routes are skipped.</small></li>
+<li><b>Act and report</b><br><small>The signal changes and the count, timer and decision go to the control room.</small></li></ol>
+<div class="formula"><b>Green time = 6 s + 2 s × vehicles counted</b> (limit 45 s). Yellow lasts 2 s and all-red 1 s. If a route’s queue clears for 2 s after the minimum green, green ends early. Move the traffic sliders and compare Smart mode with the Fixed timer. Press Send emergency vehicle on a route: the camera spots the ambulance or fire engine, ends the current green early and holds green on its route until it has passed, then the normal cycle resumes.</div></section>
+</div>
+<script>
+const $=s=>document.querySelector(s),cv=$('#c'),x=cv.getContext('2d'),W=560,C=280,STOP=200,V=70,LEN=16,GAP=6,MING=6,PER=2,MAXG=45;
+const R=[{n:'North',x:C+18,y:0,dx:0,dy:1,sx:C+76,sy:STOP},{n:'East',x:W,y:C+18,dx:-1,dy:0,sx:W-STOP,sy:C+76},{n:'South',x:C-18,y:W,dx:0,dy:-1,sx:C-76,sy:W-STOP},{n:'West',x:0,y:C-18,dx:1,dy:0,sx:STOP,sy:C-76}];
+const cols=['#2a6fdb','#e0a100','#8e5bd6','#e5e9ee','#d6573f','#2fa39a'];
+let cars,rate=[16,6,24,3],phase,st,t,gTot,mode='A',sp=1,clock,stat,logs,empty,lastG,col,pend=[0,0,0,0],emgOn=false;
+function reset(){cars=[[],[],[],[]];pend=[0,0,0,0];emgOn=false;phase=3;st='allred';t=0;gTot=0;clock=0;stat={p:0,w:0};logs=[];empty=0;lastG=[0,0,0,0];log('System started. Cameras online.')}
+const cnt=i=>cars[i].filter(c=>c.s<STOP).length;
+function log(m){const s=clock|0;logs.unshift(`<li><em>${String(s/60|0).padStart(2,0)}:${String(s%60).padStart(2,0)}</em>${m}</li>`);logs.length=Math.min(logs.length,9)}
+function emgRoute(){for(let i=0;i<4;i++)if(cars[i].some(c=>c.e&&c.seen&&!c.p))return i;return null}
+function next(){const e=emgRoute();let i=phase;if(e==null)for(let k=1;k<=4;k++){i=(phase+k)%4;if(mode=='F'||cnt(i)>0||k==4)break;log(`${R[i].n}: camera sees 0 vehicles, route skipped`)}
+if(e!=null)i=e;phase=i;const n=cnt(i);let g=e!=null?8:mode=='F'?20:Math.min(MAXG,MING+n*PER);st='green';t=gTot=g;lastG[i]=g;empty=0;emgOn=e!=null;if(e!=null)log(`${R[i].n}: emergency vehicle, route cleared`);else log(`${R[i].n}: ${n} vehicle${n==1?'':'s'} counted, green set to ${g} s`)}
+function step(dt){clock+=dt;
+for(let i=0;i<4;i++){const a=cars[i],l=a[a.length-1];if(Math.random()<rate[i]/60*dt&&(!l||l.s>LEN+GAP+4))a.push({s:0,v:V,w:0,p:0,c:cols[Math.random()*6|0]})}
+for(let i=0;i<4;i++){const a=cars[i],l=a[a.length-1];if(pend[i]&&(!l||l.s>LEN+GAP+10)){pend[i]=0;a.push({s:0,v:V,w:0,p:0,c:'#fff',e:Math.random()<.5?'Ambulance':'Fire engine'})}a.forEach(c=>{if(c.e&&!c.seen&&c.s>20){c.seen=1;log(`CAM ${R[i].n[0]}: ${c.e} detected, clearing ${R[i].n} route`)}})}
+t-=dt;
+const er=emgRoute();if(st=='green'&&er!=null){if(er!=phase){if(t>0){t=0;log('Emergency: current green ended early')}}else{t=Math.max(t,2);emgOn=true}}else if(st=='green'&&emgOn){emgOn=false;t=Math.min(t,2);log('Emergency vehicle passed, normal cycle resumed')}
+if(st=='green'){if(mode=='A'&&er==null&&!emgOn){empty=cnt(phase)==0?empty+dt:0;if(empty>=2&&gTot-t>=MING){t=0;log(`${R[phase].n}: queue cleared, green ended early`)}}if(t<=0){st='yellow';t=2}}
+else if(st=='yellow'){if(t<=0){st='allred';t=1}}else if(t<=0)next();
+for(let i=0;i<4;i++){const a=cars[i],go=i==phase&&st=='green';
+for(let k=0;k<a.length;k++){const c=a[k],f=a[k-1];let lim=f?f.s-LEN-GAP:1e9;
+if(!go&&c.s<=STOP&&!(st=='yellow'&&i==phase&&c.s>STOP-14))lim=Math.min(lim,STOP);
+const n=Math.max(c.s,Math.min(c.s+V*(c.e?1.4:1)*dt,lim));c.v=(n-c.s)/dt;c.s=n;if(c.v<5&&c.s<=STOP)c.w+=dt;
+if(!c.p&&c.s>STOP){c.p=1;stat.p++;stat.w+=c.w}}
+while(a.length&&a[0].s>W+30)a.shift()}}
+function draw(){x.fillStyle=col.grass;x.fillRect(0,0,W,W);x.fillStyle=col.road;x.fillRect(C-60,0,120,W);x.fillRect(0,C-60,W,120);
+x.strokeStyle=col.mark;x.lineWidth=2;x.setLineDash([12,10]);x.beginPath();x.moveTo(C,0);x.lineTo(C,C-60);x.moveTo(C,C+60);x.lineTo(C,W);x.moveTo(0,C);x.lineTo(C-60,C);x.moveTo(C+60,C);x.lineTo(W,C);x.stroke();x.setLineDash([]);x.lineWidth=4;
+R.forEach(r=>{const v=r.dx==0;x.beginPath();if(v){const yy=r.dy>0?STOP:W-STOP,x0=r.x-18+(r.dy>0?0:0);x.moveTo(r.x-18,yy);x.lineTo(r.x+18,yy)}else{const xx=r.dx>0?STOP:W-STOP;x.moveTo(xx,r.y-18);x.lineTo(xx,r.y+18)}x.stroke()});
+x.font='600 13px "Barlow Semi Condensed",sans-serif';x.textAlign='center';
+for(let i=0;i<4;i++){const r=R[i];cars[i].forEach(c=>{const px=r.x+r.dx*c.s,py=r.y+r.dy*c.s,v=r.dx==0,w=v?10:LEN,h=v?LEN:10;const ee=c.e,fw=ee?w+(v?3:4):w,fh=ee?h+(v?4:3):h;x.fillStyle=ee=='Fire engine'?'#e5483d':c.c;x.beginPath();x.roundRect(px-fw/2,py-fh/2,fw,fh,3);x.fill();if(ee){x.fillStyle=Math.floor(clock*4)%2?'#ff3b30':'#2a6fdb';x.beginPath();x.arc(px,py,3.5,0,7);x.fill()}
+if(c.s<STOP&&c.s>20){x.strokeStyle=c.e?'#ff3b30':'#ffc233';x.lineWidth=c.e?2.5:1.5;x.strokeRect(px-fw/2-2,py-fh/2-2,fw+4,fh+4);if(c.e){x.font='700 11px "Barlow Semi Condensed",sans-serif';x.fillStyle='#ff3b30';x.fillText(c.e,px-(v?36:0),py-(v?0:16))}}});
+const g=i==phase&&st=='green',y=i==phase&&st=='yellow',cc=g?col.g:y?col.y:col.r;x.fillStyle=cc;x.beginPath();x.arc(r.sx,r.sy,15,0,7);x.fill();
+x.fillStyle=g||y?'#10202c':'#fff';x.font='700 14px "Barlow Semi Condensed",sans-serif';x.fillText(g||y?Math.ceil(t):'',r.sx,r.sy+5);
+x.fillStyle=col.mark;x.font='600 12px "Barlow Semi Condensed",sans-serif';x.fillText('CAM '+r.n[0]+': '+cnt(i),r.sx,r.sy+31)}const er=emgRoute();if(er!=null){x.fillStyle='#ff3b30';x.beginPath();x.roundRect(C-135,8,270,28,6);x.fill();x.fillStyle='#fff';x.font='700 14px "Barlow Semi Condensed",sans-serif';x.fillText('Emergency: clearing '+R[er].n+' route',C,27)}}
+const rc=$('#routes');
+function build(){rc.innerHTML=R.map((r,i)=>`<div class="rc"><div class="rh"><b>${r.n} route</b><span class="chip" id="ch${i}">Red</span></div><div class="big"><span id="n${i}">0</span> <small>waiting</small></div><div class="bar"><i id="b${i}"></i></div><label>Traffic: <output id="o${i}">${rate[i]}</output> cars/min<input type="range" min="0" max="40" value="${rate[i]}" data-i="${i}" aria-label="${r.n} traffic"></label><button class="em" data-e="${i}">Send emergency vehicle</button></div>`).join('')}
+rc.addEventListener('input',e=>{const i=e.target.dataset.i;if(i!=null){rate[i]=+e.target.value;$('#o'+i).textContent=e.target.value}});
+rc.addEventListener('click',e=>{const i=e.target.dataset.e;if(i!=null)pend[+i]=1});
+function ui(){let w=0;for(let i=0;i<4;i++){const n=cnt(i);w+=n;const g=i==phase&&st=='green',y=i==phase&&st=='yellow',c=$('#ch'+i);c.textContent=g?(emgRoute()==i?'Emergency':'Green'):y?'Yellow':'Red';c.style.background=g?col.g:y?col.y:col.r;c.style.color=y||g?'#10202c':'#fff';$('#n'+i).textContent=n;$('#b'+i).style.width=(g?t/gTot*100:0)+'%'}
+$('#sW').textContent=w;$('#sP').textContent=stat.p;$('#sA').textContent=(stat.p?stat.w/stat.p:0).toFixed(1)+'s';$('#sG').textContent=(st=='green'?Math.ceil(t):0)+'s';$('#clock').textContent=String(clock/60|0).padStart(2,0)+':'+String(clock%60|0).padStart(2,0);$('#log').innerHTML=logs.join('')}
+function theme(){const s=getComputedStyle(document.documentElement),v=n=>s.getPropertyValue(n).trim();col={g:v('--g'),y:v('--y'),r:v('--r'),road:v('--road'),mark:v('--mark'),grass:v('--grass')}}
+matchMedia('(prefers-color-scheme:dark)').addEventListener('change',theme);
+function mode_(m){mode=m;$('#mA').classList.toggle('on',m=='A');$('#mF').classList.toggle('on',m=='F');reset();log(m=='A'?'Smart mode: green time follows camera counts':'Fixed mode: 20 s green on every route')}
+$('#mA').onclick=()=>mode_('A');$('#mF').onclick=()=>mode_('F');$('#rs').onclick=()=>mode_(mode);
+document.querySelectorAll('[data-sp]').forEach(b=>b.onclick=()=>{sp=+b.dataset.sp;document.querySelectorAll('[data-sp]').forEach(o=>o.classList.toggle('on',o==b))});
+let last=performance.now(),acc=0;
+function loop(n){let dt=Math.min(.1,(n-last)/1000)*sp;last=n;while(dt>0){const d=Math.min(.05,dt);step(d);dt-=d}draw();acc+=1;if(acc%6==0)ui();requestAnimationFrame(loop)}
+$('#enter').onclick=()=>{$('#intro').hidden=true};
+theme();build();reset();mode_('A');requestAnimationFrame(loop);
+</script></body></html>
